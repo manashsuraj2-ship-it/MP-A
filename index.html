@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Manash Polling Agency | Exit Poll Matrix</title>
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', 'Inter', sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at 10% 30%, #eef2fc, #dce5f0);
+      min-height: 100vh;
+      padding: 24px 20px;
+    }
+
+    /* smooth scroll & glassmorphism */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* agency header */
+    .hero-header {
+      background: linear-gradient(135deg, #0a2b3f 0%, #103a4e 100%);
+      border-radius: 48px;
+      padding: 24px 32px;
+      margin-bottom: 32px;
+      box-shadow: 0 20px 35px -12px rgba(0,0,0,0.25);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(2px);
+      border: 1px solid rgba(255,255,240,0.2);
+    }
+
+    .brand h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      background: linear-gradient(120deg, #F9E0A0, #FFD966);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      letter-spacing: -0.5px;
+    }
+    .brand p {
+      color: #cbdbe6;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+    .admin-area button {
+      background: rgba(255,240,180,0.2);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255,215,120,0.6);
+      color: #FFE5A3;
+      padding: 10px 28px;
+      border-radius: 60px;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .admin-area button:hover {
+      background: #ffcd7e;
+      color: #1e2f3e;
+      transform: scale(0.97);
+    }
+
+    /* modern card */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-radius: 42px;
+      padding: 24px 28px;
+      margin-bottom: 32px;
+      box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.1);
+      border: 1px solid rgba(255,255,245,0.8);
+    }
+
+    .section-title {
+      font-size: 1.7rem;
+      font-weight: 700;
+      background: linear-gradient(145deg, #1a4d6b, #08212e);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 10px;
+    }
+
+    .election-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(390px, 1fr));
+      gap: 28px;
+      margin-top: 20px;
+    }
+
+    /* exit poll card premium */
+    .exit-card {
+      background: white;
+      border-radius: 36px;
+      overflow: hidden;
+      transition: all 0.25s cubic-bezier(0.2,0.9,0.4,1.1);
+      box-shadow: 0 18px 30px -12px rgba(0,0,0,0.12);
+      border: 1px solid #eef2fa;
+    }
+    .exit-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 28px 38px -14px rgba(0,0,0,0.2);
+    }
+
+    .card-top {
+      background: linear-gradient(110deg, #fafcff, #f4f9ff);
+      padding: 20px 24px;
+      border-bottom: 1px solid #eef2f8;
+    }
+    .badge-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .badge {
+      background: #eef2fc;
+      padding: 5px 16px;
+      border-radius: 60px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: #1f5e7e;
+    }
+    .badge-live {
+      background: #ffe6c7;
+      color: #ad6200;
+    }
+    .badge-released {
+      background: #caf5e0;
+      color: #146b3a;
+    }
+    h3 {
+      font-size: 1.7rem;
+      font-weight: 700;
+      color: #103a4e;
+      margin: 6px 0;
+    }
+    .seat-meta {
+      font-weight: 600;
+      color: #2c7da0;
+      margin: 8px 0 0;
+    }
+
+    /* result area & voting */
+    .result-panel {
+      background: #f8fbfe;
+      padding: 18px 24px;
+      border-top: 1px solid #eef2fa;
+    }
+    .party-entry {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #e9edf2;
+    }
+    .party-name {
+      font-weight: 700;
+      font-size: 1rem;
+      color: #1e3a5f;
+    }
+    .stats {
+      display: flex;
+      gap: 14px;
+      font-weight: 500;
+    }
+    .vote-num {
+      background: #eef2fc;
+      padding: 4px 12px;
+      border-radius: 30px;
+      font-size: 0.8rem;
+    }
+    .seat-num {
+      background: #e1eef9;
+      padding: 4px 12px;
+      border-radius: 30px;
+      font-weight: 700;
+      color: #005f73;
+    }
+
+    .vote-form-area {
+      padding: 18px 24px 24px;
+    }
+    .party-radio-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 18px 0;
+    }
+    .party-option {
+      background: #f1f5f9;
+      padding: 8px 24px;
+      border-radius: 60px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.1s;
+    }
+    input[type="radio"] {
+      display: none;
+    }
+    input[type="radio"]:checked + .party-option {
+      background: #1e4668;
+      color: white;
+      box-shadow: 0 6px 12px rgba(30,70,104,0.2);
+    }
+    .vote-action-btn {
+      background: #1f7b4d;
+      width: 100%;
+      padding: 12px;
+      font-weight: 700;
+      border-radius: 60px;
+      margin-top: 10px;
+      font-size: 0.95rem;
+    }
+    .info-message {
+      background: #fff3e0;
+      border-radius: 60px;
+      padding: 8px 14px;
+      font-size: 0.7rem;
+      text-align: center;
+      margin-top: 12px;
+    }
+    .delete-election-btn {
+      background: #c44536;
+      padding: 6px 14px;
+      font-size: 0.7rem;
+      border-radius: 40px;
+      margin-left: 12px;
+    }
+    .admin-toolbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 12px;
+    }
+    button {
+      cursor: pointer;
+      transition: 0.2s;
+      border: none;
+    }
+    footer {
+      text-align: center;
+      margin-top: 45px;
+      color: #3c6478;
+      font-weight: 500;
+    }
+    hr {
+      margin: 20px 0;
+    }
+    .admin-form-flex {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+    .input-field {
+      flex: 1;
+      min-width: 170px;
+    }
+    .input-field label {
+      font-weight: 600;
+      font-size: 0.75rem;
+      color: #1c5a77;
+    }
+    input, select {
+      width: 100%;
+      padding: 10px 18px;
+      border-radius: 60px;
+      border: 1px solid #cbdfed;
+      background: #fff;
+      margin-top: 6px;
+    }
+    .party-group-item {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="hero-header">
+    <div class="brand">
+      <h1>📊 MANASH POLLING AGENCY</h1>
+      <p>exit poll · seat projection · real-time intelligence</p>
+    </div>
+    <div class="admin-area" id="adminArea">
+      <button id="adminLoginBtn">🔐 ADMIN PORTAL</button>
+    </div>
+  </div>
+
+  <!-- PUBLIC SECTION -->
+  <div class="glass-card">
+    <div class="section-title">🗳️ Active Exit Polls · Cast Your Prediction</div>
+    <p style="margin-top: 6px; color: #2a5f7a;">📍 One device = one vote per election. Force result release by admin — final projections visible to all.</p>
+    <div id="publicElectionsContainer">Loading polls...</div>
+  </div>
+
+  <!-- ADMIN DASHBOARD (hidden initially) -->
+  <div id="adminPanel" style="display: none;">
+    <div class="glass-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+        <h2 style="color: #1f4e6e;">⚙️ Control Hub · Manash Admin</h2>
+        <button id="adminLogoutBtn" style="background:#bc6c25;">↺ Exit Admin</button>
+      </div>
+      <hr>
+      <h3>➕ Launch New State Poll</h3>
+      <div class="admin-form-flex">
+        <div class="input-field"><label>State Name</label><input type="text" id="stateName" placeholder="e.g. Gujarat" value="West Bengal"></div>
+        <div class="input-field"><label>Election Type</label><select id="electionType"><option value="Vidhansabha">Vidhansabha (Assembly)</option><option value="Loksabha">Loksabha (Parliament)</option><option value="Nagarnigam">Nagarnigam (Municipal)</option></select></div>
+        <div class="input-field"><label>Total Seats</label><input type="number" id="totalSeats" value="294"></div>
+      </div>
+      <div><strong>🏛️ Contesting Parties</strong>
+        <div id="partyListContainer">
+          <div class="party-group-item"><input type="text" class="partyNameInput" placeholder="Party" value="AITC"><button type="button" class="removePartyBtn" style="background:#b0c4de; border-radius: 30px; padding: 0 12px;">✖️</button></div>
+          <div class="party-group-item"><input type="text" class="partyNameInput" placeholder="Party" value="BJP"><button type="button" class="removePartyBtn" style="background:#b0c4de; border-radius: 30px; padding: 0 12px;">✖️</button></div>
+        </div>
+        <button type="button" id="addPartyBtn" style="background:#2d7a6e; margin: 8px 0 16px;">+ Add Party</button>
+      </div>
+      <button id="submitElectionBtn" style="background:#136b56; font-weight: bold;">🚀 Create Exit Poll</button>
+      <hr>
+      <h3>📋 Manage Existing Polls · Delete State Polling</h3>
+      <div id="adminElectionsList">Loading polls...</div>
+    </div>
+  </div>
+  <footer>© Manash Polling Agency — Ethical exit polls. Admin password: <strong style="background:#fff2dd;">test</strong> | results are final when admin releases.</footer>
+</div>
+
+<script>
+  // Firebase Config
+  const firebaseConfig = {
+    apiKey: "AIzaSyDOrU6drresdNYZa22f83zeTFw0OF78zOk",
+    authDomain: "tic-tac-toe-75570.firebaseapp.com",
+    databaseURL: "https://tic-tac-toe-75570-default-rtdb.firebaseio.com",
+    projectId: "tic-tac-toe-75570",
+    storageBucket: "tic-tac-toe-75570.firebasestorage.app",
+    messagingSenderId: "1035231646052",
+    appId: "1:1035231646052:web:4b3c60f29285498cc32a71"
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+
+  // Helper: Proportional allocation (largest remainder)
+  function allocateSeats(partyVotesMap, totalSeats, partyOrder) {
+    const valid = partyOrder.filter(p => partyVotesMap[p] > 0);
+    const totalVotes = valid.reduce((sum, p) => sum + partyVotesMap[p], 0);
+    if (totalVotes === 0 || totalSeats === 0) {
+      let empty = {};
+      partyOrder.forEach(p => empty[p] = 0);
+      return empty;
+    }
+    const quota = totalVotes / totalSeats;
+    let seats = {};
+    let remainders = [];
+    let sumSeats = 0;
+    for (let p of partyOrder) {
+      const votes = partyVotesMap[p] || 0;
+      let raw = votes / quota;
+      let integer = Math.floor(raw);
+      seats[p] = integer;
+      sumSeats += integer;
+      remainders.push({ party: p, remainder: raw - integer });
+    }
+    let remaining = totalSeats - sumSeats;
+    remainders.sort((a,b) => b.remainder - a.remainder);
+    for (let i=0; i<remaining && i<remainders.length; i++) seats[remainders[i].party]++;
+    partyOrder.forEach(p => { if(seats[p] === undefined) seats[p]=0; });
+    return seats;
+  }
+
+  async function getVotesForElection(electionId) {
+    const snap = await db.ref('votes').orderByChild('electionId').equalTo(electionId).once('value');
+    let votes = [];
+    snap.forEach(s => votes.push(s.val()));
+    return votes;
+  }
+
+  async function computeLiveResult(election) {
+    const votes = await getVotesForElection(election.id);
+    let partyVotes = {};
+    election.parties.forEach(p => partyVotes[p] = 0);
+    votes.forEach(v => { if(partyVotes[v.partyName] !== undefined) partyVotes[v.partyName]++; });
+    const seats = allocateSeats(partyVotes, election.totalSeats, election.parties);
+    return { partyVotes, seats, totalVotes: votes.length };
+  }
+
+  function deviceHasVoted(electionId) {
+    return localStorage.getItem(`manash_voted_${electionId}`) === 'true';
+  }
+  function markDeviceVoted(electionId) {
+    localStorage.setItem(`manash_voted_${electionId}`, 'true');
+  }
+
+  // RENDER PUBLIC (voting or released final)
+  async function renderPublic() {
+    const snap = await db.ref('elections').once('value');
+    let elections = [];
+    snap.forEach(s => elections.push({ id: s.key, ...s.val() }));
+    elections.sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+    const container = document.getElementById('publicElectionsContainer');
+    if (!elections.length) { container.innerHTML = '<div class="info-message" style="background: #e4edf5;">📭 No exit polls yet. Admin will create one.</div>'; return; }
+
+    let html = `<div class="election-grid">`;
+    for (let election of elections) {
+      const released = election.resultReleased === true;
+      let live = null;
+      if (!released) live = await computeLiveResult(election);
+      const votedDevice = deviceHasVoted(election.id);
+      html += `<div class="exit-card">
+        <div class="card-top">
+          <div class="badge-strip">
+            <span class="badge">${election.electionType}</span>
+            <span class="badge">${election.state}</span>
+            ${released ? '<span class="badge badge-released">📢 FINAL RESULT RELEASED</span>' : '<span class="badge badge-live">🔮 LIVE EXIT POLL</span>'}
+          </div>
+          <h3>${election.state}</h3>
+          <div class="seat-meta">🏛️ Total Seats : ${election.totalSeats}</div>
+        </div>`;
+      
+      if (released && election.finalResult) {
+        // show official released projection
+        const final = election.finalResult;
+        html += `<div class="result-panel">
+          <div style="font-weight:800; margin-bottom:12px;">✅ OFFICIAL SEAT PROJECTION (Released)</div>`;
+        for (let party of election.parties) {
+          const seats = final.seatsAllocation[party] || 0;
+          const votes = final.voteCounts[party] || 0;
+          html += `<div class="party-entry">
+            <span class="party-name">${party}</span>
+            <div class="stats"><span class="vote-num">🗳️ ${votes}</span> <span class="seat-num">🪑 ${seats} seats</span></div>
+          </div>`;
+        }
+        html += `<div class="info-message">🔒 Poll closed after result release. Thank you.</div></div>`;
+      } 
+      else if (!released) {
+        // show current projection + voting if not voted
+        const { partyVotes, seats, totalVotes } = live;
+        html += `<div class="result-panel">
+          <div style="font-weight:600; margin-bottom:8px;">📊 Dynamic projection (${totalVotes} participants)</div>`;
+        for (let party of election.parties) {
+          const seat = seats[party] || 0;
+          const votes = partyVotes[party] || 0;
+          html += `<div class="party-entry">
+            <span class="party-name">${party}</span>
+            <div class="stats"><span class="vote-num">🗳️ ${votes}</span> → <span class="seat-num">🪑 ${seat} seats</span></div>
+          </div>`;
+        }
+        html += `</div>`;
+        if (!votedDevice) {
+          html += `<div class="vote-form-area" id="voteArea_${election.id}">
+            <div class="party-radio-group" id="radioGroup_${election.id}">`;
+          for (let party of election.parties) {
+            html += `<label><input type="radio" name="vote_${election.id}" value="${escapeHtml(party)}"><span class="party-option">${party}</span></label>`;
+          }
+          html += `</div><button class="vote-action-btn" data-eid="${election.id}">🗳️ Cast Exit Poll Vote</button>
+            <div id="msg_${election.id}" class="info-message" style="display:none;"></div></div>`;
+        } else {
+          html += `<div class="info-message" style="background:#e3f7ec;">✅ You already voted in this poll from this device.</div>`;
+        }
+      }
+      html += `</div>`;
+    }
+    html += `</div>`;
+    container.innerHTML = html;
+    // attach vote events
+    for (let e of elections) {
+      if (!e.resultReleased && !deviceHasVoted(e.id)) {
+        const btn = document.querySelector(`.vote-action-btn[data-eid="${e.id}"]`);
+        if (btn) {
+          btn.removeEventListener('click', voteHandler);
+          btn.addEventListener('click', voteHandler);
+        }
+      }
+    }
+  }
+
+  async function voteHandler(ev) {
+    const electionId = ev.currentTarget.dataset.eid;
+    const electionSnap = await db.ref(`elections/${electionId}`).once('value');
+    const election = electionSnap.val();
+    if (!election || election.resultReleased) { alert("Election closed or released."); renderPublic(); return; }
+    if (deviceHasVoted(electionId)) { alert("You already voted from this device."); renderPublic(); return; }
+    const selectedRadio = document.querySelector(`input[name="vote_${electionId}"]:checked`);
+    if (!selectedRadio) {
+      const msgDiv = document.getElementById(`msg_${electionId}`);
+      if(msgDiv) { msgDiv.style.display = 'block'; msgDiv.innerHTML = '⚠️ Please select a party before voting.'; setTimeout(()=> msgDiv.style.display='none',2000); }
+      return;
+    }
+    const partyChoice = selectedRadio.value;
+    // store vote
+    await db.ref('votes').push({
+      electionId: electionId,
+      partyName: partyChoice,
+      timestamp: firebase.database.ServerValue.TIMESTAMP
+    });
+    markDeviceVoted(electionId);
+    const msgDiv = document.getElementById(`msg_${electionId}`);
+    if(msgDiv) { msgDiv.style.display = 'block'; msgDiv.innerHTML = '✅ Vote recorded! Exit projection updated.'; setTimeout(()=> msgDiv.style.display='none',2000); }
+    renderPublic();
+    if (window.adminLoggedIn) renderAdminElections();
+  }
+
+  // ADMIN: Force Release Result
+  async function releaseFinalResult(electionId) {
+    const ref = db.ref(`elections/${electionId}`);
+    const snap = await ref.once('value');
+    const election = snap.val();
+    if (!election) return;
+    if (election.resultReleased) { alert("Result already released."); return; }
+    const votes = await getVotesForElection(electionId);
+    let partyVotes = {};
+    election.parties.forEach(p => partyVotes[p] = 0);
+    votes.forEach(v => { if(partyVotes[v.partyName] !== undefined) partyVotes[v.partyName]++; });
+    const finalSeats = allocateSeats(partyVotes, election.totalSeats, election.parties);
+    await ref.update({
+      resultReleased: true,
+      finalResult: {
+        voteCounts: partyVotes,
+        seatsAllocation: finalSeats,
+        totalVotes: votes.length,
+        releasedAt: firebase.database.ServerValue.TIMESTAMP
+      }
+    });
+    alert(`✅ Result released for ${election.state}. Public can now see final seat projections.`);
+    renderPublic();
+    if (window.adminLoggedIn) renderAdminElections();
+  }
+
+  // ADMIN: DELETE ELECTION (remove state polling completely)
+  async function deleteElection(electionId, stateName) {
+    const confirmDel = confirm(`⚠️ Are you sure you want to permanently DELETE polling for "${stateName}"? This will remove all votes and cannot be undone.`);
+    if (!confirmDel) return;
+    // delete all votes related to this election first
+    const votesSnap = await db.ref('votes').orderByChild('electionId').equalTo(electionId).once('value');
+    const updates = {};
+    votesSnap.forEach(voteSnap => { updates[`votes/${voteSnap.key}`] = null; });
+    updates[`elections/${electionId}`] = null;
+    await db.ref().update(updates);
+    alert(`🗑️ Polling for "${stateName}" has been removed.`);
+    renderPublic();
+    if (window.adminLoggedIn) renderAdminElections();
+  }
+
+  // Admin view with delete + release button
+  async function renderAdminElections() {
+    const snap = await db.ref('elections').once('value');
+    let elections = [];
+    snap.forEach(s => elections.push({ id: s.key, ...s.val() }));
+    if (!elections.length) { document.getElementById('adminElectionsList').innerHTML = '<div class="info-message">No polls exist. Create one.</div>'; return; }
+    let html = `<div class="election-grid">`;
+    for (let e of elections) {
+      const votes = await getVotesForElection(e.id);
+      let partyVotes = {};
+      e.parties.forEach(p => partyVotes[p] = 0);
+      votes.forEach(v => { if(partyVotes[v.partyName] !== undefined) partyVotes[v.partyName]++; });
+      const seatsPreview = allocateSeats(partyVotes, e.totalSeats, e.parties);
+      html += `<div class="exit-card">
+        <div class="card-top">
+          <div style="display:flex; justify-content:space-between;"><h3>${e.state}</h3>
+            <button class="delete-election-btn" data-del="${e.id}" data-name="${e.state}">🗑️ Delete Poll</button>
+          </div>
+          <div>${e.electionType} · Total seats: ${e.totalSeats} · Votes: ${votes.length}</div>
+          ${e.resultReleased ? '<span class="badge badge-released">✔️ RESULT PUBLIC</span>' : '<span class="badge badge-live">Not released</span>'}
+        </div>
+        <div class="result-panel">
+          <strong>Preview / live counts</strong>`;
+      for (let p of e.parties) {
+        html += `<div class="party-entry"><span>${p}</span><div><span class="vote-num">⚡ ${partyVotes[p]||0} votes</span> → <span class="seat-num">🪑 ${seatsPreview[p]||0} seats</span></div></div>`;
+      }
+      if (!e.resultReleased) {
+        html += `<button class="vote-action-btn" data-release="${e.id}" style="background:#bc6c25; margin-top:14px;">📢 Force Release Final Result</button>`;
+      }
+      html += `</div></div>`;
+    }
+    html += `</div>`;
+    document.getElementById('adminElectionsList').innerHTML = html;
+    // attach release and delete events
+    document.querySelectorAll('[data-release]').forEach(btn => {
+      btn.removeEventListener('click', releaseHandler);
+      btn.addEventListener('click', releaseHandler);
+    });
+    document.querySelectorAll('[data-del]').forEach(btn => {
+      btn.removeEventListener('click', deleteHandler);
+      btn.addEventListener('click', deleteHandler);
+    });
+  }
+  async function releaseHandler(e) {
+    const electionId = e.currentTarget.dataset.release;
+    await releaseFinalResult(electionId);
+  }
+  async function deleteHandler(e) {
+    const electionId = e.currentTarget.dataset.del;
+    const stateName = e.currentTarget.dataset.name;
+    await deleteElection(electionId, stateName);
+  }
+
+  // CREATE ELECTION
+  async function createElection() {
+    const state = document.getElementById('stateName').value.trim();
+    const electionType = document.getElementById('electionType').value;
+    const totalSeats = parseInt(document.getElementById('totalSeats').value);
+    if (!state || totalSeats < 1) { alert("State & valid seats needed"); return; }
+    const partyInputs = document.querySelectorAll('#partyListContainer .partyNameInput');
+    let parties = [];
+    partyInputs.forEach(inp => { if(inp.value.trim()) parties.push(inp.value.trim()); });
+    if(parties.length < 2) { alert("At least 2 parties required"); return; }
+    parties = [...new Map(parties.map(p=>[p.toLowerCase(),p])).values()];
+    await db.ref('elections').push({
+      state, electionType, totalSeats, parties,
+      resultReleased: false,
+      createdAt: firebase.database.ServerValue.TIMESTAMP
+    });
+    alert(`✅ Exit poll for ${state} launched!`);
+    document.getElementById('stateName').value = '';
+    document.getElementById('totalSeats').value = '294';
+    resetDefaultParties();
+    renderPublic();
+    if(window.adminLoggedIn) renderAdminElections();
+  }
+  function resetDefaultParties() {
+    document.getElementById('partyListContainer').innerHTML = `
+      <div class="party-group-item"><input type="text" class="partyNameInput" value="AITC"><button type="button" class="removePartyBtn" style="background:#b0c4de; border-radius: 30px;">✖️</button></div>
+      <div class="party-group-item"><input type="text" class="partyNameInput" value="BJP"><button type="button" class="removePartyBtn" style="background:#b0c4de; border-radius: 30px;">✖️</button></div>
+    `;
+    attachPartyRemoveEvents();
+  }
+  function attachPartyRemoveEvents() {
+    document.querySelectorAll('.removePartyBtn').forEach(btn => {
+      btn.removeEventListener('click', removeParty);
+      btn.addEventListener('click', removeParty);
+    });
+  }
+  function removeParty(e) {
+    const group = e.target.closest('.party-group-item');
+    if(document.querySelectorAll('#partyListContainer .party-group-item').length > 2) group.remove();
+    else alert("Keep at least two parties");
+  }
+  function addPartyField() {
+    const container = document.getElementById('partyListContainer');
+    const div = document.createElement('div');
+    div.className = 'party-group-item';
+    div.innerHTML = `<input type="text" class="partyNameInput" placeholder="Party name"><button type="button" class="removePartyBtn" style="background:#b0c4de; border-radius: 30px;">✖️</button>`;
+    container.appendChild(div);
+    attachPartyRemoveEvents();
+  }
+
+  function escapeHtml(str) { return str.replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+  let adminLoggedIn = false;
+  function showAdminUI(show) {
+    document.getElementById('adminPanel').style.display = show ? 'block' : 'none';
+    if(show) renderAdminElections();
+  }
+  function adminLogin() {
+    const pwd = prompt("Enter admin password:");
+    if(pwd === "test") {
+      adminLoggedIn = true;
+      document.getElementById('adminArea').innerHTML = `<span style="background:#edc169; padding:6px 12px; border-radius:40px;">👑 MANASH ADMIN</span> <button id="adminLogoutTopBtn" style="background:#bc6c25;">Logout</button>`;
+      document.getElementById('adminLogoutTopBtn').addEventListener('click', adminLogout);
+      showAdminUI(true);
+      renderAdminElections();
+    } else alert("Wrong password!");
+  }
+  function adminLogout() {
+    adminLoggedIn = false;
+    document.getElementById('adminArea').innerHTML = `<button id="adminLoginBtn">🔐 ADMIN PORTAL</button>`;
+    document.getElementById('adminLoginBtn').addEventListener('click', adminLogin);
+    showAdminUI(false);
+  }
+
+  window.onload = () => {
+    document.getElementById('adminLoginBtn').addEventListener('click', adminLogin);
+    document.getElementById('submitElectionBtn').addEventListener('click', createElection);
+    document.getElementById('addPartyBtn').addEventListener('click', addPartyField);
+    attachPartyRemoveEvents();
+    renderPublic();
+    setInterval(() => { renderPublic(); if(adminLoggedIn) renderAdminElections(); }, 14000);
+    const adminLogoutBtn = document.getElementById('adminLogoutBtn');
+    if(adminLogoutBtn) adminLogoutBtn.addEventListener('click', adminLogout);
+  };
+</script>
+</body>
+</html>
